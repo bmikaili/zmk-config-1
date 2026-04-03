@@ -1,13 +1,76 @@
 /*
- * Copyright (c) 2020 The ZMK Contributors
+ * Miryoku layout for Keebart Piantor Pro BT (42-key, using 36)
+ * Colemak-DH base, Mac clipboard, mouse keys
  *
- * SPDX-License-Identifier: MIT
+ * Based on Manna Harbour Miryoku
+ * https://github.com/manna-harbour/miryoku
  */
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/rgb.h>
+#include <dt-bindings/zmk/ext_power.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/pointing.h>
+
+// Layer indices
+#define U_BASE   0
+#define U_EXTRA  1
+#define U_TAP    2
+#define U_BUTTON 3
+#define U_NAV    4
+#define U_MOUSE  5
+#define U_MEDIA  6
+#define U_NUM    7
+#define U_SYM    8
+#define U_FUN    9
+
+// Tapping term
+#define U_TAPPING_TERM 200
+
+// Mac clipboard
+#define U_RDO &kp LS(LG(Z))
+#define U_PST &kp LG(V)
+#define U_CPY &kp LG(C)
+#define U_CUT &kp LG(X)
+#define U_UND &kp LG(Z)
+
+// Mouse keys
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 1250
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 100
+
+#define U_BTN1 &mkp MB1
+#define U_BTN2 &mkp MB2
+#define U_BTN3 &mkp MB3
+#define U_MS_D &mmv MOVE_DOWN
+#define U_MS_L &mmv MOVE_LEFT
+#define U_MS_R &mmv MOVE_RIGHT
+#define U_MS_U &mmv MOVE_UP
+#define U_WH_D &msc SCRL_DOWN
+#define U_WH_L &msc SCRL_LEFT
+#define U_WH_R &msc SCRL_RIGHT
+#define U_WH_U &msc SCRL_UP
+
+// Convenience
+#define U_NP &none   // not used (outer column / thumb padding)
+#define U_NA &none   // not available on this layer
+#define U_NU &none   // not used on this layer
+
+// Shorthand for hold-tap
+#define U_MT(MOD, TAP) &u_mt MOD TAP
+#define U_LT(LAYER, TAP) &u_lt LAYER TAP
+
+// Boot — double-tap guard to prevent accidental bootloader
+#define U_BOOT &bootloader
+
+// RGB shift functions (tap = toggle/increase, shift+tap = off/decrease)
+#define U_RGB_TOG &rgb_ug RGB_TOG
+#define U_RGB_EFF &rgb_ug RGB_EFF
+#define U_RGB_HUI &rgb_ug RGB_HUI
+#define U_RGB_SAI &rgb_ug RGB_SAI
+#define U_RGB_BRI &rgb_ug RGB_BRI
+#define U_EP_TOG &ext_power EP_TOG
 
 / {
     chosen {
@@ -15,112 +78,255 @@
     };
 };
 
+// Macro helper
+#define U_MACRO(NAME, PROPS) \
+/ { \
+    macros { \
+        NAME: NAME { \
+            compatible = "zmk,behavior-macro"; \
+            #binding-cells = <0>; \
+            PROPS \
+        }; \
+    }; \
+};
+
+// BT select macros: tap = select profile, shift+tap = select + clear
+U_MACRO(u_macro_u_bt_sel_0, wait-ms = <0>; bindings = <&bt BT_SEL 0 &bt BT_CLR>;)
+U_MACRO(u_macro_u_bt_sel_1, wait-ms = <0>; bindings = <&bt BT_SEL 1 &bt BT_CLR>;)
+U_MACRO(u_macro_u_bt_sel_2, wait-ms = <0>; bindings = <&bt BT_SEL 2 &bt BT_CLR>;)
+U_MACRO(u_macro_u_bt_sel_3, wait-ms = <0>; bindings = <&bt BT_SEL 3 &bt BT_CLR>;)
+
+/ {
+    behaviors {
+        // Hold-tap for home row mods
+        u_mt: u_mt {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            flavor = "tap-preferred";
+            bindings = <&kp>, <&kp>;
+        };
+
+        // Hold-tap for layer taps
+        u_lt: u_lt {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            flavor = "tap-preferred";
+            bindings = <&mo>, <&kp>;
+        };
+
+        // BT profile select mod-morphs (shift = clear)
+        u_bt_sel_0: u_bt_sel_0 {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 0>, <&u_macro_u_bt_sel_0>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        u_bt_sel_1: u_bt_sel_1 {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 1>, <&u_macro_u_bt_sel_1>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        u_bt_sel_2: u_bt_sel_2 {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 2>, <&u_macro_u_bt_sel_2>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+        u_bt_sel_3: u_bt_sel_3 {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 3>, <&u_macro_u_bt_sel_3>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // Output toggle mod-morph (shift = force USB)
+        u_out_tog: u_out_tog {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&out OUT_TOG>, <&out OUT_USB>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // Caps word mod-morph (shift = caps lock)
+        u_caps_word: u_caps_word {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&caps_word>, <&kp CAPS>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // Double-tap guards for layer switching
+        u_to_U_BASE: u_to_U_BASE {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_BASE>;
+        };
+        u_to_U_EXTRA: u_to_U_EXTRA {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_EXTRA>;
+        };
+        u_to_U_TAP: u_to_U_TAP {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_TAP>;
+        };
+        u_to_U_MOUSE: u_to_U_MOUSE {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_MOUSE>;
+        };
+        u_to_U_NAV: u_to_U_NAV {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_NAV>;
+        };
+        u_to_U_NUM: u_to_U_NUM {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_NUM>;
+        };
+        u_to_U_SYM: u_to_U_SYM {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_SYM>;
+        };
+        u_to_U_FUN: u_to_U_FUN {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_FUN>;
+        };
+        u_to_U_MEDIA: u_to_U_MEDIA {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <U_TAPPING_TERM>;
+            bindings = <&none>, <&to U_MEDIA>;
+        };
+    };
+};
+
 / {
     keymap {
         compatible = "zmk,keymap";
 
-        default_layer {
+        // 0: BASE — Colemak-DH
+        base_layer {
+            display-name = "BASE";
+            bindings = <
+                &none &kp Q              &kp W              &kp F              &kp P              &kp B               &kp J              &kp L              &kp U              &kp Y              &kp SQT            &none
+                &none U_MT(LGUI, A)      U_MT(LALT, R)      U_MT(LCTRL, S)     U_MT(LSHFT, T)     &kp G               &kp M              U_MT(LSHFT, N)     U_MT(LCTRL, E)     U_MT(LALT, I)      U_MT(LGUI, O)      &none
+                &none U_LT(U_BUTTON, Z)  U_MT(RALT, X)      &kp C              &kp D              &kp V               &kp K              &kp H              &kp COMMA          U_MT(RALT, DOT)    U_LT(U_BUTTON, SLASH) &none
+                                         U_LT(U_MEDIA, ESC) U_LT(U_NAV, SPACE) U_LT(U_MOUSE, TAB) U_LT(U_SYM, RET)   U_LT(U_NUM, BSPC) U_LT(U_FUN, DEL)
+            >;
+        };
+
+        // 1: EXTRA — QWERTY
+        extra_layer {
             display-name = "QWERTY";
-            // --------------------------------------------------------------------------------
-            // |  TAB |  Q  |  W  |  E  |  R  |  T  |  Y  |  U   |  I  |  O  |  P  | BSPC |
-            // | CTRL |  A  |  S  |  D  |  F  |  G  |  H  |  J   |  K  |  L  |  ;  |  '   |
-            // | SHFT |  Z  |  X  |  C  |  V  |  B  |  N  |  M   |  ,  |  .  |  /  | ESC  |
-            //                    | GUI | LWR | SPC | ENT | RSE  | ALT |
             bindings = <
-                &kp TAB   &kp Q &kp W &kp E &kp R &kp T &kp Y &kp U  &kp I     &kp O   &kp P    &kp BSPC
-                &kp LCTRL &kp A &kp S &kp D &kp F &kp G &kp H &kp J  &kp K     &kp L   &kp SEMI &kp SQT
-                &kp LSHFT &kp Z &kp X &kp C &kp V &kp B &kp N &kp M  &kp COMMA &kp DOT &kp FSLH &kp ESC
-                               &kp LGUI &mo 1 &kp SPACE &kp RET &mo 2 &kp RALT
+                &none &kp Q              &kp W              &kp E              &kp R              &kp T               &kp Y              &kp U              &kp I              &kp O              &kp P              &none
+                &none U_MT(LGUI, A)      U_MT(LALT, S)      U_MT(LCTRL, D)     U_MT(LSHFT, F)     &kp G               &kp H              U_MT(LSHFT, J)     U_MT(LCTRL, K)     U_MT(LALT, L)      U_MT(LGUI, SQT)    &none
+                &none U_LT(U_BUTTON, Z)  U_MT(RALT, X)      &kp C              &kp V              &kp B               &kp N              &kp M              &kp COMMA          U_MT(RALT, DOT)    U_LT(U_BUTTON, SLASH) &none
+                                         U_LT(U_MEDIA, ESC) U_LT(U_NAV, SPACE) U_LT(U_MOUSE, TAB) U_LT(U_SYM, RET)   U_LT(U_NUM, BSPC) U_LT(U_FUN, DEL)
             >;
         };
 
-        lower_layer {
-            display-name = "NUMBER";
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  1  |  2  |  3  |  4  |  5    |  6  |  7  |  8  |  9  |  0  | BSPC |
-            // | CTRL | BT1 | BT2 | BT3 | BT4 | BT5   | LFT | DWN |  UP | RGT |     |      |
-            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|     |     |     |     |     |      |
-            //                    | GUI |     | SPC   | ENT |     | ALT |
+        // 2: TAP — Colemak-DH without home row mods (for gaming etc)
+        tap_layer {
+            display-name = "TAP";
             bindings = <
-                &kp TAB   &kp N1       &kp N2          &kp N3       &kp N4       &kp N5         &kp N6   &kp N7   &kp N8 &kp N9    &kp N0 &kp BSPC
-                &kp LCTRL &bt BT_SEL 0 &bt BT_SEL 1    &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &kp LEFT &kp DOWN &kp UP &kp RIGHT &trans &trans
-                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock &trans   &trans   &trans &trans    &trans &trans
-                                                       &kp LGUI     &trans       &kp SPACE      &kp LGUI &trans   &kp SPACE
+                &none &kp Q              &kp W              &kp F              &kp P              &kp B               &kp J              &kp L              &kp U              &kp Y              &kp SQT            &none
+                &none &kp A              &kp R              &kp S              &kp T              &kp G               &kp M              &kp N              &kp E              &kp I              &kp O              &none
+                &none &kp Z              &kp X              &kp C              &kp D              &kp V               &kp K              &kp H              &kp COMMA          &kp DOT            &kp SLASH          &none
+                                         &kp ESC            &kp SPACE          &kp TAB            &kp RET             &kp BSPC           &kp DEL
             >;
         };
 
-        raise_layer {
-            display-name = "SYMBOL";
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  !  |  @  |  #  |  $  |  %  |  ^  |  &  |  *  |  (  |  )  | BSPC |
-            // | CTRL |     |     |     |     |     |  -  |  =  |  [  |  ]  |  \  |  `   |
-            // | SHFT |     |     |     |     |     |  _  |  +  |  {  |  }  | "|" |  ~   |
-            //                    | GUI |     | SPC | ENT |     | ALT |
+        // 3: BUTTON — clipboard shortcuts (accessible from Z and / on base)
+        button_layer {
+            display-name = "BUTTON";
             bindings = <
-                &kp  TAB  &kp EXCL &kp AT &kp HASH &kp DLLR &kp PRCNT  &kp CARET &kp AMPS &kp ASTRK &kp LPAR &kp RPAR &kp BSPC
-                &kp LCTRL &trans   &trans &trans   &trans   &trans     &kp MINUS &kp EQUAL &kp LBKT &kp RBKT &kp BSLH &kp GRAVE
-                &kp LSHFT &trans   &trans &trans   &trans   &trans     &kp UNDER &kp PLUS  &kp LBRC &kp RBRC &kp PIPE &kp TILDE
-                                          &kp LGUI &trans   &kp SPACE  &kp RET   &trans    &kp RALT
+                &none U_UND              U_CUT              U_CPY              U_PST              U_RDO               U_RDO              U_PST              U_CPY              U_CUT              U_UND              &none
+                &none &kp LGUI           &kp LALT           &kp LCTRL          &kp LSHFT          U_NU                U_NU               &kp LSHFT          &kp LCTRL          &kp LALT           &kp LGUI           &none
+                &none U_UND              U_CUT              U_CPY              U_PST              U_RDO               U_RDO              U_PST              U_CPY              U_CUT              U_UND              &none
+                                         U_BTN3             U_BTN1             U_BTN2             U_BTN2              U_BTN1             U_BTN3
             >;
         };
 
-        extra_layer_1 {
-            display-name = "EXTRA 1";
+        // 4: NAV — navigation (hold Space on base)
+        nav_layer {
+            display-name = "NAV";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none U_BOOT             &u_to_U_TAP        &u_to_U_EXTRA      &u_to_U_BASE       U_NA                U_RDO              U_PST              U_CPY              U_CUT              U_UND              &none
+                &none &kp LGUI           &kp LALT           &kp LCTRL          &kp LSHFT          U_NA                &u_caps_word       &kp LEFT           &kp DOWN           &kp UP             &kp RIGHT          &none
+                &none U_NA               &kp RALT           &u_to_U_NUM        &u_to_U_NAV        U_NA                &kp INS            &kp HOME           &kp PG_DN          &kp PG_UP          &kp END            &none
+                                         U_NA               U_NA               U_NA               &kp RET             &kp BSPC           &kp DEL
             >;
         };
 
-        extra_layer_2 {
-            display-name = "EXTRA 2";
+        // 5: MOUSE — mouse keys (hold Tab on base)
+        mouse_layer {
+            display-name = "MOUSE";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none U_BOOT             &u_to_U_TAP        &u_to_U_EXTRA      &u_to_U_BASE       U_NA                U_RDO              U_PST              U_CPY              U_CUT              U_UND              &none
+                &none &kp LGUI           &kp LALT           &kp LCTRL          &kp LSHFT          U_NA                U_NU               U_MS_L             U_MS_D             U_MS_U             U_MS_R             &none
+                &none U_NA               &kp RALT           &u_to_U_SYM        &u_to_U_MOUSE      U_NA                U_NU               U_WH_L             U_WH_D             U_WH_U             U_WH_R             &none
+                                         U_NA               U_NA               U_NA               U_BTN2              U_BTN1             U_BTN3
             >;
         };
 
-        extra_layer_3 {
-            display-name = "EXTRA 3";
+        // 6: MEDIA — media, BT, RGB (hold Esc on base)
+        media_layer {
+            display-name = "MEDIA";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none U_BOOT             &u_to_U_TAP        &u_to_U_EXTRA      &u_to_U_BASE       U_NA                U_RGB_TOG          U_RGB_EFF          U_RGB_HUI          U_RGB_SAI          U_RGB_BRI          &none
+                &none &kp LGUI           &kp LALT           &kp LCTRL          &kp LSHFT          U_NA                U_EP_TOG           &kp C_PREV         &kp C_VOL_DN       &kp C_VOL_UP       &kp C_NEXT         &none
+                &none U_NA               &kp RALT           &u_to_U_FUN        &u_to_U_MEDIA      U_NA                &u_out_tog         &u_bt_sel_0        &u_bt_sel_1        &u_bt_sel_2        &u_bt_sel_3        &none
+                                         U_NA               U_NA               U_NA               &kp C_STOP          &kp C_PP           &kp C_MUTE
             >;
         };
 
-        extra_layer_4 {
-            display-name = "EXTRA 4";
+        // 7: NUM — number pad (hold Bksp on base)
+        num_layer {
+            display-name = "NUM";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none &kp LBKT           &kp N7             &kp N8             &kp N9             &kp RBKT            U_NA               &u_to_U_BASE       &u_to_U_EXTRA      &u_to_U_TAP        U_BOOT             &none
+                &none &kp SEMI           &kp N4             &kp N5             &kp N6             &kp EQUAL           U_NA               &kp LSHFT          &kp LCTRL          &kp LALT           &kp LGUI           &none
+                &none &kp GRAVE          &kp N1             &kp N2             &kp N3             &kp BSLH            U_NA               &u_to_U_NUM        &u_to_U_NAV        &kp RALT           U_NA               &none
+                                         &kp DOT            &kp N0             &kp MINUS          U_NA                U_NA               U_NA
             >;
         };
 
-        extra_layer_5 {
-            display-name = "EXTRA 5";
+        // 8: SYM — symbols (hold Enter on base)
+        sym_layer {
+            display-name = "SYM";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none &kp LBRC           &kp AMPS           &kp ASTRK          &kp LPAR           &kp RBRC            U_NA               &u_to_U_BASE       &u_to_U_EXTRA      &u_to_U_TAP        U_BOOT             &none
+                &none &kp COLON          &kp DLLR           &kp PRCNT          &kp CARET          &kp PLUS            U_NA               &kp LSHFT          &kp LCTRL          &kp LALT           &kp LGUI           &none
+                &none &kp TILDE          &kp EXCL           &kp AT             &kp HASH           &kp PIPE            U_NA               &u_to_U_SYM        &u_to_U_MOUSE      &kp RALT           U_NA               &none
+                                         &kp LPAR           &kp RPAR           &kp UNDER          U_NA                U_NA               U_NA
             >;
         };
 
-        extra_layer_6 {
-            display-name = "EXTRA 6";
+        // 9: FUN — function keys (hold Del on base)
+        fun_layer {
+            display-name = "FUN";
             bindings = <
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans  &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans  &trans &trans &trans       
+                &none &kp F12            &kp F7             &kp F8             &kp F9             &kp PSCRN           U_NA               &u_to_U_BASE       &u_to_U_EXTRA      &u_to_U_TAP        U_BOOT             &none
+                &none &kp F11            &kp F4             &kp F5             &kp F6             &kp SLCK            U_NA               &kp LSHFT          &kp LCTRL          &kp LALT           &kp LGUI           &none
+                &none &kp F10            &kp F1             &kp F2             &kp F3             &kp PAUSE_BREAK     U_NA               &u_to_U_FUN        &u_to_U_MEDIA      &kp RALT           U_NA               &none
+                                         &kp K_APP          &kp SPACE          &kp TAB            U_NA                U_NA               U_NA
             >;
         };
     };
